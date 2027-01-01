@@ -7,31 +7,34 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Extract project
-        run: unzip -o RepPact.zip
+        run: unzip -o RepPact.zip -d extracted
 
       - name: Build APK
         run: |
-          cd RepPact
           export ANDROID_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
           export TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          SCRIPT=$(find extracted -name build.sh -print -quit)
+          test -n "$SCRIPT"
+          cd "$(dirname "$SCRIPT")"
           bash build.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: RepPact-APK
-          path: RepPact/out/RepPact.apk
+          path: extracted/**/*.apk
+          if-no-files-found: error
